@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const express = require("express");
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, ContainerBuilder, Events, GatewayIntentBits, MediaGalleryBuilder, MediaGalleryItemBuilder, MessageFlags, PermissionFlagsBits, REST, Routes, SlashCommandBuilder, TextDisplayBuilder } = require("discord.js");
+const { ActionRowBuilder, ActivityType, ButtonBuilder, ButtonStyle, Client, ContainerBuilder, Events, GatewayIntentBits, MediaGalleryBuilder, MediaGalleryItemBuilder, MessageFlags, PermissionFlagsBits, REST, Routes, SlashCommandBuilder, TextDisplayBuilder } = require("discord.js");
 
 const token = process.env.DISCORD_TOKEN;
 const port = Number(process.env.PORT || 3000);
@@ -63,10 +63,25 @@ function details() {
 
 function components() {
   const { days, date, christmasYear, christmasUnix } = details();
-  const heading = days === 0 ? "## 🎄 MERRY CHRISTMAS! 🎄" : `## 🎄 ${days} SLEEPS UNTIL CHRISTMAS! 🎄`;
-  const intro = days === 0 ? "Merry Christmas! Today is Christmas Day." : `Merry Christmas! There are currently **${days}** days until Christmas Day.`;
   const arrow = "<:TUIarrowbutton:1426304012168204331>";
-  const countdownLine = days === 0 ? "It's Christmas Day!" : `Arriving <t:${christmasUnix}:R>`;
+
+  let heading;
+  let intro;
+  let countdownLine;
+
+  if (days === 0) {
+    heading = "## 🎄 MERRY CHRISTMAS! 🎄";
+    intro = "Merry Christmas! Today is Christmas Day.";
+    countdownLine = "It's Christmas Day!";
+  } else if (days === 1) {
+    heading = "## 🎅 1 SLEEP UNTIL CHRISTMAS! 🎅";
+    intro = "It's **Christmas Eve**! Only **1** day left until Christmas Day.";
+    countdownLine = `Arriving <t:${christmasUnix}:R>`;
+  } else {
+    heading = `## 🎄 ${days} SLEEPS UNTIL CHRISTMAS! 🎄`;
+    intro = `Merry Christmas! There are currently **${days}** days until Christmas Day.`;
+    countdownLine = `Arriving <t:${christmasUnix}:R>`;
+  }
 
   const crackerRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -90,7 +105,22 @@ function components() {
   ];
 }
 
+function updatePresence() {
+  if (!client.user) return;
+  const { days } = details();
+  let statusText;
+  if (days === 0) {
+    statusText = "Christmas Day! 🎄";
+  } else if (days === 1) {
+    statusText = "1 sleep until Christmas! 🎅";
+  } else {
+    statusText = `${days} sleeps until Christmas! 🎄`;
+  }
+  client.user.setActivity(statusText, { type: ActivityType.Watching });
+}
+
 async function updateCountdown() {
+  updatePresence();
   if (!countdownChannelId) return console.log("COUNTDOWN_CHANNEL_ID is not set; countdown is disabled.");
   const channel = await client.channels.fetch(countdownChannelId);
   if (!channel?.isTextBased() || !channel.messages) throw new Error("COUNTDOWN_CHANNEL_ID must be a text channel the bot can access.");
