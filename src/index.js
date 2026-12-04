@@ -54,7 +54,7 @@ if (existing) {
 }
   }
   if (!fs.existsSync(imagePath)) throw new Error(`Countdown image not found: ${imageName}. Upload it beside package.json.`);
-  const message = await channel.send({ components: components(), files: [{ attachment: imagePath, name: imageName }], flags: MessageFlags.IsComponentsV2 });
+  const message = channel.send({ components: components(), files: [{ attachment: imagePath, name: imageName }], flags: MessageFlags.IsComponentsV2 });
   console.log(`Created countdown message ${message.id}.`);
 }
 
