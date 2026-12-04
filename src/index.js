@@ -6,7 +6,7 @@ const { Client, ContainerBuilder, Events, GatewayIntentBits, MediaGalleryBuilder
 const token = process.env.DISCORD_TOKEN;
 const port = Number(process.env.PORT || 3000);
 const countdownChannelId = process.env.COUNTDOWN_CHANNEL_ID;
-const imageName = process.env.COUNTDOWN_IMAGE_NAME || "Christmas Countdown.png";
+const imageName = process.env.COUNTDOWN_IMAGE_NAME || "christmas-countdown.webp";
 const imagePath = path.join(process.cwd(), imageName);
 if (!token) throw new Error("DISCORD_TOKEN is required.");
 
@@ -44,9 +44,14 @@ async function updateCountdown() {
   const channel = await client.channels.fetch(countdownChannelId);
   if (!channel?.isTextBased() || !channel.messages) throw new Error("COUNTDOWN_CHANNEL_ID must be a text channel the bot can access.");
   const existing = (await channel.messages.fetch({ limit: 100 })).find((message) => message.author.id === client.user.id && message.components.length > 0);
-  if (existing) {
-    await existing.edit({ components: components(), flags: MessageFlags.IsComponentsV2 });
-    return console.log(`Updated countdown message ${existing.id}.`);
+if (existing) {
+  await existing.edit({
+    components: components(),
+    files: [{ attachment: imagePath, name: imageName }],
+    flags: MessageFlags.IsComponentsV2
+  });
+  return console.log(`Updated countdown message ${existing.id}.`);
+}
   }
   if (!fs.existsSync(imagePath)) throw new Error(`Countdown image not found: ${imageName}. Upload it beside package.json.`);
   const message = await channel.send({ components: components(), files: [{ attachment: imagePath, name: imageName }], flags: MessageFlags.IsComponentsV2 });
