@@ -43,18 +43,26 @@ async function updateCountdown() {
   if (!countdownChannelId) return console.log("COUNTDOWN_CHANNEL_ID is not set; countdown is disabled.");
   const channel = await client.channels.fetch(countdownChannelId);
   if (!channel?.isTextBased() || !channel.messages) throw new Error("COUNTDOWN_CHANNEL_ID must be a text channel the bot can access.");
+
+  if (!fs.existsSync(imagePath)) {
+    throw new Error(`Countdown image not found: ${imageName}. Upload it beside package.json.`);
+  }
+
   const existing = (await channel.messages.fetch({ limit: 100 })).find((message) => message.author.id === client.user.id && message.components.length > 0);
-if (existing) {
-  await existing.edit({
+  if (existing) {
+    await existing.edit({
+      components: components(),
+      files: [{ attachment: imagePath, name: imageName }],
+      flags: MessageFlags.IsComponentsV2,
+    });
+    return console.log(`Updated countdown message ${existing.id}.`);
+  }
+
+  const message = await channel.send({
     components: components(),
     files: [{ attachment: imagePath, name: imageName }],
-    flags: MessageFlags.IsComponentsV2
+    flags: MessageFlags.IsComponentsV2,
   });
-  return console.log(`Updated countdown message ${existing.id}.`);
-}
-  }
-  if (!fs.existsSync(imagePath)) throw new Error(`Countdown image not found: ${imageName}. Upload it beside package.json.`);
-  const message = channel.send({ components: components(), files: [{ attachment: imagePath, name: imageName }], flags: MessageFlags.IsComponentsV2 });
   console.log(`Created countdown message ${message.id}.`);
 }
 
@@ -88,4 +96,5 @@ client.on(Events.InteractionCreate, async (interaction) => {
     try { await updateCountdown(); await interaction.editReply("The countdown has been refreshed."); } catch (error) { console.error(error); await interaction.editReply("I could not update the countdown. Check the Render logs."); }
   }
 });
+
 client.login(token).catch((error) => { console.error("Discord login failed:", error); process.exitCode = 1; });
