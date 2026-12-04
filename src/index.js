@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const express = require("express");
-const { Client, ContainerBuilder, Events, GatewayIntentBits, MediaGalleryBuilder, MediaGalleryItemBuilder, MessageFlags, PermissionFlagsBits, REST, Routes, SlashCommandBuilder, TextDisplayBuilder } = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, ContainerBuilder, Events, GatewayIntentBits, MediaGalleryBuilder, MediaGalleryItemBuilder, MessageFlags, PermissionFlagsBits, REST, Routes, SlashCommandBuilder, TextDisplayBuilder } = require("discord.js");
 
 const token = process.env.DISCORD_TOKEN;
 const port = Number(process.env.PORT || 3000);
@@ -19,23 +19,74 @@ const commands = [
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 const app = express();
 
+const jokes = [
+  "Why was the Christmas tree so bad at knitting? It kept dropping its needles.",
+  "What do snowmen eat for breakfast? Frosted flakes.",
+  "Why did Santa go to music school? To improve his wrapping skills.",
+  "What do you call an elf wearing earmuffs? Anything you want — they cannot hear you!",
+  "Why did the turkey join a band? Because it had the drumsticks.",
+  "What falls at the North Pole and never gets hurt? Snow!",
+  "How does Good King Wenceslas like his pizzas? Deep pan, crisp and even.",
+  "What do you get if you cross a snowman and a vampire? Frostbite.",
+  "Why are Christmas trees so fond of the past? Because the present's beneath them.",
+  "What do elves learn in school? The elf-abet.",
+  "Who hides in the bakery at Christmas? A mince spy!",
+  "What do you call a snowman with a six-pack? An abdominal snowman.",
+  "Why didn't the skeleton go to the Christmas party? He had no body to go with.",
+  "What does Santa suffer from if he gets stuck in a chimney? Claustrophobia!",
+  "What do reindeer hang on their Christmas trees? Horn-aments.",
+  "Why did the gingerbread man go to the doctor? Because he was feeling crummy.",
+  "What is a sheep's favorite Christmas song? Fleece Navidad.",
+  "How do you know when Santa's around? You can always sense his presents.",
+  "What do you call a scared snowman? A puddle.",
+  "Why does Santa have three gardens? So he can 'ho ho ho'!",
+  "What kind of motorbike does Santa ride? A Holly Davidson.",
+  "What do you call a bankrupt Santa? Saint Nickel-less.",
+  "Why is it always cold at Christmas? Because it's in Decembrrrrr!",
+  "What do you get when you cross a bell with a skunk? Jingle smells.",
+  "What does Santa's cat like to read? Claw-s and effect!"
+];
+
 function details() {
   const values = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()).filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
   const today = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day));
   let christmasYear = Number(values.year);
   let christmas = Date.UTC(christmasYear, 11, 25);
   if (today > christmas) christmas = Date.UTC(++christmasYear, 11, 25);
-  return { days: Math.round((christmas - today) / 86400000), date: `${values.day}/${values.month}/${values.year}`, christmasYear };
+  return {
+    days: Math.round((christmas - today) / 86400000),
+    date: `${values.day}/${values.month}/${values.year}`,
+    christmasYear,
+    christmasUnix: Math.floor(christmas / 1000),
+  };
 }
 
 function components() {
-  const { days, date, christmasYear } = details();
-  const jokes = ["Why was the Christmas tree so bad at knitting? It kept dropping its needles.", "What do snowmen eat for breakfast? Frosted flakes.", "Why did Santa go to music school? To improve his wrapping skills.", "What do you call an elf wearing earmuffs? Anything you want — they cannot hear you!", "Why did the turkey join a band? Because it had the drumsticks."];
-  const heading = days === 0 ? "🎄 MERRY CHRISTMAS! 🎄" : `🎄 ${days} SLEEPS UNTIL CHRISTMAS! 🎄`;
-  const intro = days === 0 ? "Merry Christmas everyone! Today is Christmas Day." : `Merry Christmas everyone! There are currently **${days}** days until Christmas Day.`;
+  const { days, date, christmasYear, christmasUnix } = details();
+  const heading = days === 0 ? "## 🎄 MERRY CHRISTMAS! 🎄" : `## 🎄 ${days} SLEEPS UNTIL CHRISTMAS! 🎄`;
+  const intro = days === 0 ? "Merry Christmas! Today is Christmas Day." : `Merry Christmas! There are currently **${days}** days until Christmas Day.`;
+  const arrow = "<:TUIarrowbutton:1426304012168204331>";
+  const countdownLine = days === 0 ? "It's Christmas Day!" : `Arriving <t:${christmasUnix}:R>`;
+
+  const crackerRow = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId("pull_cracker")
+      .setLabel("Pull Christmas Cracker")
+      .setEmoji("🧨")
+      .setStyle(ButtonStyle.Secondary)
+  );
+
   return [
-    new ContainerBuilder().addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${imageName}`))),
-    new ContainerBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent(`${heading}\n\n${intro}\n\n> **➜ TODAY:** ${date}\n> **➜ DAYS UNTIL CHRISTMAS:** ${days}\n> **➜ SLEEPS UNTIL CHRISTMAS:** ${days}\n\n**Christmas Cracker**\n${jokes[days % jokes.length]}\n\n*Counting down to 25/12/${christmasYear}*`)),
+    new ContainerBuilder().addMediaGalleryComponents(
+      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${imageName}`))
+    ),
+    new ContainerBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          `${heading}\n\n${intro}\n\n> **${arrow} TODAY:** ${date}\n> **${arrow} DAYS UNTIL CHRISTMAS:** ${days} (${countdownLine})\n\n**Christmas Cracker**\n${jokes[days % jokes.length]}\n\n-# Counting down to 25/12/${christmasYear}`
+        )
+      )
+      .addActionRowComponents(crackerRow),
   ];
 }
 
@@ -88,11 +139,19 @@ client.once(Events.ClientReady, async (readyClient) => {
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
+  if (interaction.isButton() && interaction.customId === "pull_cracker") {
+    const randomJoke = jokes[Math.floor(Math.random() * jokes.length)];
+    return interaction.reply({
+      content: `🧨 **POP!** You pulled a Christmas Cracker!\n\n> ${randomJoke}`,
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
   if (!interaction.isChatInputCommand()) return;
   if (interaction.commandName === "ping") return interaction.reply(`Pong! Gateway latency: ${client.ws.ping}ms.`);
   if (interaction.commandName === "christmas") return interaction.reply("🎄 Merry Christmas from Academy Christmas Bot!");
   if (interaction.commandName === "countdown-refresh") {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     try { await updateCountdown(); await interaction.editReply("The countdown has been refreshed."); } catch (error) { console.error(error); await interaction.editReply("I could not update the countdown. Check the Render logs."); }
   }
 });
