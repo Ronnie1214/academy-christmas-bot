@@ -242,7 +242,7 @@ const helpText = [
 "> /christmas — Get a quick festive message.",
 "> /ping — Check the bot's connection speed.",
 "",
-"Chat Triggers: Ask things like "how many days till christmas" or "when is xmas" in chat and I'll reply with the countdown!",
+"Chat Triggers: Ask things like 'how many days till christmas' or 'when is xmas' in chat and I'll reply with the countdown!",
 ].join("\n");
 return interaction.reply({
 components: [new ContainerBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent(helpText))],
