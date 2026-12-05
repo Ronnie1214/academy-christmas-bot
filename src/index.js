@@ -1,4 +1,4 @@
-• const fs = require("node:fs");
+const fs = require("node:fs");
 const path = require("node:path");
 const express = require("express");
 const { ActionRowBuilder, ActivityType, ButtonBuilder, ButtonStyle, Client, ContainerBuilder, Events, GatewayIntentBits, MediaGalleryBuilder, MediaGalleryItemBuilder, MessageFlags, PermissionFlagsBits, REST, Routes, SlashCommandBuilder, TextDisplayBuilder } = require("discord.js");const token = process.env.DISCORD_TOKEN;
